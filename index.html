@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f1923" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>VALENCE // Tactical 5v5 FPS</title>
+  </head>
+  <body>
+    <div id="game-root">
+      <canvas id="game-canvas"></canvas>
+      <div id="flash-overlay"></div>
+      <div id="damage-vignette"></div>
+      <div id="scope-overlay">
+        <div class="scope-ring"></div>
+        <div class="scope-line-h"></div>
+        <div class="scope-line-v"></div>
+        <div class="scope-dot"></div>
+      </div>
+
+      <!-- Crosshair & Hitmarker -->
+      <div id="crosshair" class="hidden">
+        <span class="ch-arm ch-top"></span>
+        <span class="ch-arm ch-bottom"></span>
+        <span class="ch-arm ch-left"></span>
+        <span class="ch-arm ch-right"></span>
+        <span class="ch-dot"></span>
+      </div>
+      <div id="hitmarker">
+        <span class="hm-line hm-tl"></span>
+        <span class="hm-line hm-tr"></span>
+        <span class="hm-line hm-bl"></span>
+        <span class="hm-line hm-br"></span>
+      </div>
+
+      <!-- ================== VALORANT-STYLE SHELL LOBBY ================== -->
+      <div id="lobby-shell">
+        <header id="top-nav">
+          <div class="nav-brand">VALENCE</div>
+          <nav class="nav-tabs">
+            <button class="nav-tab active" data-tab="play">PLAY</button>
+            <button class="nav-tab" data-tab="agents">AGENTS</button>
+            <button class="nav-tab" data-tab="arsenal">ARSENAL</button>
+            <button class="nav-tab" data-tab="career">CAREER</button>
+            <button class="nav-tab" data-tab="settings">SETTINGS</button>
+          </nav>
+          <div class="nav-right">
+            <button id="btn-install-app" class="btn-install hidden">⬇ INSTALL APP</button>
+            <div class="profile-chip">
+              <span class="online-dot"></span>
+              <input id="input-name" type="text" maxlength="14" placeholder="CALLSIGN" value="STRIKER" />
+            </div>
+          </div>
+        </header>
+
+        <!-- PLAY TAB -->
+        <section id="tab-play" class="tab-view active">
+          <div class="mode-strip">
+            <button class="mode-pill active" data-mode="unrated">UNRATED</button>
+            <button class="mode-pill" data-mode="swiftplay">SWIFTPLAY</button>
+            <button class="mode-pill" data-mode="deathmatch">DEATHMATCH</button>
+            <button class="mode-pill" data-mode="range">THE RANGE</button>
+          </div>
+
+          <div class="party-cards" id="party-cards"></div>
+
+          <div class="lobby-bottom">
+            <div class="party-box" id="party-box-entry">
+              <div class="pb-label">PLAY WITH FRIENDS</div>
+              <div class="pb-row">
+                <input id="input-room" type="text" maxlength="6" placeholder="ROOM CODE" />
+                <button id="btn-join-room" class="btn-sec-sm">JOIN</button>
+                <button id="btn-create-party" class="btn-sec-sm">CREATE ROOM</button>
+              </div>
+              <div id="lobby-status" class="status-msg"></div>
+            </div>
+
+            <div class="party-box hidden" id="party-box-room">
+              <div class="pb-room-head">
+                <span>ROOM <strong id="room-code-display">-----</strong></span>
+                <button id="btn-copy-link" class="btn-sec-sm">COPY LINK</button>
+                <button id="btn-leave-party" class="btn-sec-sm">LEAVE</button>
+              </div>
+              <div class="pb-room-controls">
+                <label><input type="checkbox" id="toggle-bots" checked /> BOT FILL</label>
+                <select id="select-team-size">
+                  <option value="5">5v5</option>
+                  <option value="3" selected>3v3</option>
+                  <option value="2">2v2</option>
+                  <option value="1">1v1</option>
+                </select>
+                <select id="select-rounds">
+                  <option value="5" selected>FT5</option>
+                  <option value="7">FT7</option>
+                  <option value="13">FT13</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="btn-play-main" class="btn-valorant-play">
+              <span class="play-title">PLAY</span>
+              <span class="play-sub" id="play-mode-sub">UNRATED • SOLIS</span>
+            </button>
+
+            <button id="btn-quick-range" class="btn-practice-side">
+              <strong>PRACTICE</strong>
+              <span>THE RANGE</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- AGENTS TAB -->
+        <section id="tab-agents" class="tab-view">
+          <div class="side-roster" id="agents-roster"></div>
+          <div class="agent-detail" id="agent-detail"></div>
+        </section>
+
+        <!-- ARSENAL TAB -->
+        <section id="tab-arsenal" class="tab-view">
+          <div class="arsenal-wrap">
+            <h2>ARSENAL // 12 WEAPONS</h2>
+            <div class="arsenal-grid" id="arsenal-grid"></div>
+          </div>
+        </section>
+
+        <!-- CAREER TAB -->
+        <section id="tab-career" class="tab-view">
+          <div class="career-wrap">
+            <h2>CAREER // MATCH HISTORY</h2>
+            <div id="career-summary" class="career-summary"></div>
+            <div id="career-list" class="career-list"></div>
+          </div>
+        </section>
+
+        <!-- SETTINGS TAB -->
+        <section id="tab-settings" class="tab-view">
+          <div class="settings-wrap">
+            <h2>SETTINGS &amp; CONTROLS</h2>
+            <div class="set-row">
+              <span>Mouse Sensitivity</span>
+              <input type="range" id="set-sens" min="0.2" max="2.5" step="0.05" value="1.0" />
+              <strong id="set-sens-val">1.00</strong>
+            </div>
+            <div class="set-row">
+              <span>Crosshair Color</span>
+              <select id="set-ch-color">
+                <option value="#39ff9f">Mint Green</option>
+                <option value="#2de2e6">Cyan</option>
+                <option value="#ff4655">Coral Red</option>
+                <option value="#f5c542">Gold</option>
+                <option value="#ffffff">White</option>
+              </select>
+            </div>
+            <div class="set-row">
+              <span>Master Audio Mute</span>
+              <input type="checkbox" id="set-mute" />
+            </div>
+            <div class="keybind-grid">
+              <span><kbd>WASD</kbd> Move</span>
+              <span><kbd>Shift</kbd> Walk</span>
+              <span><kbd>Ctrl</kbd> Crouch</span>
+              <span><kbd>Space</kbd> Jump</span>
+              <span><kbd>LMB</kbd> Fire</span>
+              <span><kbd>RMB</kbd> ADS / Burst / Scope</span>
+              <span><kbd>R</kbd> Reload</span>
+              <span><kbd>B</kbd> Buy Menu</span>
+              <span><kbd>C/Q/E</kbd> Skills</span>
+              <span><kbd>X</kbd> Ultimate</span>
+              <span><kbd>F</kbd> Plant / Defuse / Orb</span>
+              <span><kbd>Tab</kbd> Scoreboard</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================== AGENT SELECT SCREEN ================== -->
+      <div id="agent-select-screen" class="hidden">
+        <div class="as-top">
+          <div class="as-map">SOLIS // <span id="as-mode-label">UNRATED</span></div>
+          <div class="as-timer" id="as-timer">25</div>
+          <button id="btn-as-back" class="btn-sec-sm">LEAVE</button>
+        </div>
+        <div class="as-team-col" id="as-team-col"></div>
+        <div class="as-info-col" id="as-info-col"></div>
+        <div class="as-bottom">
+          <div class="as-agent-strip" id="as-agent-strip"></div>
+          <button id="btn-lock-in" class="btn-valorant-play">
+            <span class="play-title">LOCK IN</span>
+            <span class="play-sub" id="as-picked-name">ZEPHYR</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================== IN-GAME HUD ================== -->
+      <div id="hud" class="hidden">
+        <div id="top-bar">
+          <div class="team-score team-att">
+            <span class="team-label" id="label-att">ATK</span>
+            <span class="team-num" id="score-att">0</span>
+          </div>
+          <div id="round-clock-box">
+            <div id="phase-tag">BUY PHASE</div>
+            <div id="round-timer">0:18</div>
+            <div id="spike-top-badge" class="hidden">SPIKE PLANTED</div>
+          </div>
+          <div class="team-score team-def">
+            <span class="team-num" id="score-def">0</span>
+            <span class="team-label" id="label-def">DEF</span>
+          </div>
+        </div>
+        <div id="alive-strip">
+          <div class="alive-row" id="alive-att"></div>
+          <div class="alive-row" id="alive-def"></div>
+        </div>
+
+        <div id="minimap-wrap">
+          <canvas id="minimap-canvas" width="210" height="220"></canvas>
+          <div id="minimap-callout">ATK SPAWN</div>
+        </div>
+
+        <div id="kill-feed"></div>
+        <div id="combat-report" class="hidden"></div>
+
+        <div id="round-banner" class="hidden">
+          <div id="banner-eyebrow">ROUND 1</div>
+          <div id="banner-title">FIGHT</div>
+          <div id="banner-sub"></div>
+        </div>
+
+        <div id="kill-banner" class="hidden">
+          <div class="kb-ring" id="kb-ring">
+            <span id="kb-num">1</span>
+          </div>
+          <div id="kb-text">ELIMINATED</div>
+        </div>
+
+        <div id="action-prompt" class="hidden"></div>
+        <div id="progress-wrap" class="hidden">
+          <div id="progress-label">PLANTING SPIKE</div>
+          <div id="progress-track">
+            <div id="progress-fill"></div>
+            <div id="progress-half" class="hidden"></div>
+          </div>
+        </div>
+        <div id="spectate-bar" class="hidden">SPECTATING <strong id="spectate-name">ALLY</strong></div>
+        <div id="click-aim-chip" class="hidden">CLICK TO AIM &amp; LOCK MOUSE</div>
+        <div id="buy-hint" class="hidden">[B] BUY MENU &nbsp;•&nbsp; [F1] READY</div>
+        <div id="toast-msg" class="hidden"></div>
+
+        <div id="bottom-hud">
+          <div class="hud-panel hud-vitals">
+            <div class="credits-chip">$<span id="hud-credits">800</span> &nbsp; <span id="hud-agent-name">ZEPHYR</span></div>
+            <div class="vitals-row">
+              <div class="shield-box">⬡ <span id="hud-shield">0</span></div>
+              <div class="hp-box"><span id="hud-hp">100</span></div>
+            </div>
+            <div class="hp-track"><div id="hp-fill"></div></div>
+          </div>
+
+          <div class="hud-panel hud-abilities">
+            <div class="ability-slot" id="ab-c"><div class="ab-key">C</div><div class="ab-icon" id="ab-c-icon">☁</div><div class="ab-name" id="ab-c-name">SKILL</div><div class="ab-charges" id="ab-c-ch">1</div></div>
+            <div class="ability-slot" id="ab-q"><div class="ab-key">Q</div><div class="ab-icon" id="ab-q-icon">⇪</div><div class="ab-name" id="ab-q-name">SKILL</div><div class="ab-charges" id="ab-q-ch">0</div></div>
+            <div class="ability-slot" id="ab-e"><div class="ab-key">E</div><div class="ab-icon" id="ab-e-icon">»</div><div class="ab-name" id="ab-e-name">SIG</div><div class="ab-charges" id="ab-e-ch">1</div></div>
+            <div class="ability-slot ability-ult" id="ab-x"><div class="ab-key">X</div><div class="ab-icon" id="ab-x-icon">✦</div><div class="ab-name" id="ab-x-name">ULT</div><div class="ab-charges" id="ab-x-ch">0/7</div></div>
+            <div class="ability-slot ability-spike hidden" id="ab-spike"><div class="ab-key">F</div><div class="ab-icon">◆</div><div class="ab-name">SPIKE</div></div>
+          </div>
+
+          <div class="hud-panel hud-weapon">
+            <div class="weapon-row">
+              <div id="hud-ammo">12</div>
+              <div class="ammo-divider">/</div>
+              <div id="hud-reserve">36</div>
+            </div>
+            <div id="hud-weapon-name">CLASSIC</div>
+            <div class="weapon-slots">
+              <span class="w-pip" id="slot-1">1</span>
+              <span class="w-pip" id="slot-2">2</span>
+              <span class="w-pip" id="slot-3">3</span>
+              <span class="w-pip hidden" id="slot-4">X</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================== BUY MENU (VALORANT 4-COL GRID) ================== -->
+      <div id="buy-overlay" class="overlay-modal hidden">
+        <div class="buy-card">
+          <div class="buy-header">
+            <div>
+              <div class="eyebrow">BUY MENU // RIGHT-CLICK OWNED TO SELL</div>
+              <h2 id="buy-agent-header">ZEPHYR — LOADOUT</h2>
+            </div>
+            <div class="buy-credits-wrap">
+              <div class="buy-credits">$<span id="buy-credits">800</span></div>
+              <button class="btn-sec-sm" id="btn-full-buy">FULL BUY</button>
+              <button class="btn-sec-sm" id="btn-eco-buy">ECO</button>
+              <button class="btn-sec-sm" id="btn-buy-close">CLOSE [B]</button>
+            </div>
+          </div>
+          <div class="buy-grid-val">
+            <div class="buy-col"><h3>SIDEARMS</h3><div id="buy-sidearms"></div></div>
+            <div class="buy-col"><h3>SMGs &amp; SHOTGUNS</h3><div id="buy-smgs"></div><h3 class="mt">SHIELDS</h3><div id="buy-shields"></div></div>
+            <div class="buy-col"><h3>RIFLES</h3><div id="buy-rifles"></div></div>
+            <div class="buy-col"><h3>SNIPER &amp; HEAVY</h3><div id="buy-heavy"></div></div>
+          </div>
+          <div class="buy-abilities-bar" id="buy-abilities-bar"></div>
+        </div>
+      </div>
+
+      <!-- ================== SCOREBOARD ================== -->
+      <div id="scoreboard" class="overlay-modal hidden">
+        <div class="sb-card">
+          <div class="sb-header">
+            <div>
+              <div class="eyebrow">SOLIS // <span id="sb-mode">UNRATED</span> // ROOM <span id="sb-room-code">----</span></div>
+              <h2>MATCH SCOREBOARD</h2>
+            </div>
+            <div class="sb-scoreline">
+              <span class="att-text" id="sb-att-score">0</span>:<span class="def-text" id="sb-def-score">0</span>
+            </div>
+          </div>
+          <div class="sb-team-title att-text">ATTACKERS</div>
+          <table class="sb-table" id="sb-att-table"></table>
+          <div class="sb-team-title def-text mt">DEFENDERS</div>
+          <table class="sb-table" id="sb-def-table"></table>
+        </div>
+      </div>
+
+      <!-- ================== PAUSE ================== -->
+      <div id="pause-overlay" class="overlay-modal hidden">
+        <div class="pause-card">
+          <div class="eyebrow">PAUSED // ROOM <span id="pause-room-code">----</span></div>
+          <h2>VALENCE</h2>
+          <div class="pause-actions">
+            <button class="btn-valorant-play btn-sm-wide" id="btn-resume"><span class="play-title">RESUME</span></button>
+            <button class="btn-sec-sm" id="btn-copy-link-pause">COPY INVITE LINK</button>
+            <button class="btn-sec-sm" id="btn-leave-room">BACK TO LOBBY</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================== MATCH END ================== -->
+      <div id="end-overlay" class="overlay-modal hidden">
+        <div class="end-card">
+          <div class="eyebrow">MATCH COMPLETE // SOLIS</div>
+          <h1 id="end-title">VICTORY</h1>
+          <div class="end-score"><span class="att-text" id="end-att">5</span> — <span class="def-text" id="end-def">2</span></div>
+          <div class="end-actions">
+            <button class="btn-valorant-play btn-sm-wide" id="btn-rematch"><span class="play-title">PLAY AGAIN</span></button>
+            <button class="btn-sec-sm" id="btn-end-lobby">BACK TO LOBBY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
